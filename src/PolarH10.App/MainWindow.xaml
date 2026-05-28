@@ -707,7 +707,7 @@
                                             </Grid.ColumnDefinitions>
 
                                             <StackPanel Grid.Column="0">
-                                                <TextBlock Text="Breathing volume" Style="{StaticResource MetricLabelStyle}" />
+                                                <TextBlock Text="Breathing phase" Style="{StaticResource MetricLabelStyle}" />
                                                 <TextBlock x:Name="BreathingVolumeValueText"
                                                            Text="--"
                                                            FontSize="54"
@@ -1011,7 +1011,7 @@
                                             <TextBlock Grid.Row="3" Text="Center" Style="{StaticResource MetricLabelStyle}" />
                                             <TextBlock x:Name="BreathingTelemetryCenterText" Grid.Row="3" Grid.Column="1" FontSize="14" FontWeight="SemiBold" TextWrapping="Wrap" />
 
-                                            <TextBlock Grid.Row="4" Text="Volumes" Style="{StaticResource MetricLabelStyle}" />
+                                            <TextBlock Grid.Row="4" Text="Waveform" Style="{StaticResource MetricLabelStyle}" />
                                             <TextBlock x:Name="BreathingTelemetryVolumesText" Grid.Row="4" Grid.Column="1" FontSize="14" FontWeight="SemiBold" TextWrapping="Wrap" />
 
                                             <TextBlock Grid.Row="5" Text="Last failure" Style="{StaticResource MetricLabelStyle}" />

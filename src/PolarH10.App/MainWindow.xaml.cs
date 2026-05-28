@@ -68,11 +68,11 @@ public partial class MainWindow : Window
     private readonly ChartAxisOptions _hrChartAxisOptions = new();
     private readonly ChartAxisOptions _rrChartAxisOptions = new();
     private readonly ChartAxisOptions _ecgChartAxisOptions = new() { ManualYAxisSymmetric = true };
-    private readonly ChartAxisOptions _liveBreathingChartAxisOptions = new();
+    private readonly ChartAxisOptions _liveBreathingChartAxisOptions = CreateBreathingAxisOptions();
     private readonly ChartAxisOptions _accXChartAxisOptions = new() { ManualYAxisSymmetric = true };
     private readonly ChartAxisOptions _accYChartAxisOptions = new() { ManualYAxisSymmetric = true };
     private readonly ChartAxisOptions _accZChartAxisOptions = new() { ManualYAxisSymmetric = true };
-    private readonly ChartAxisOptions _breathingChartAxisOptions = new();
+    private readonly ChartAxisOptions _breathingChartAxisOptions = CreateBreathingAxisOptions();
     private readonly ChartAxisOptions _coherenceChartAxisOptions = new() { AdaptiveYAxis = false, ManualYAxisMaxText = "1" };
     private readonly ChartAxisOptions _hrvChartAxisOptions = new();
     private readonly ChartAxisOptions _breathingDynamicsChartAxisOptions = new() { AdaptiveYAxis = false, ManualYAxisMaxText = "2" };
@@ -401,9 +401,23 @@ public partial class MainWindow : Window
     private sealed class ChartAxisOptions
     {
         public bool AdaptiveYAxis { get; set; } = true;
+        public bool AdaptiveYAxisSymmetric { get; set; }
         public string ManualYAxisMaxText { get; set; } = string.Empty;
         public bool ManualYAxisSymmetric { get; set; }
+        public string? YAxisTopLabel { get; set; }
+        public string? YAxisMiddleLabel { get; set; }
+        public string? YAxisBottomLabel { get; set; }
     }
+
+    private static ChartAxisOptions CreateBreathingAxisOptions()
+        => new()
+        {
+            AdaptiveYAxisSymmetric = true,
+            ManualYAxisSymmetric = true,
+            YAxisTopLabel = "Inhale",
+            YAxisMiddleLabel = "Neutral",
+            YAxisBottomLabel = "Exhale",
+        };
 
     // ── Chart init (same per-signal charts, rebound when tracked devices change) ──
     private void InitializeCharts()
@@ -457,7 +471,11 @@ public partial class MainWindow : Window
             return;
 
         chart.AdaptiveYAxis = axisOptions.AdaptiveYAxis;
+        chart.AdaptiveYAxisSymmetric = axisOptions.AdaptiveYAxisSymmetric;
         chart.ManualYAxisSymmetric = axisOptions.ManualYAxisSymmetric;
+        chart.YAxisTopLabel = axisOptions.YAxisTopLabel;
+        chart.YAxisMiddleLabel = axisOptions.YAxisMiddleLabel;
+        chart.YAxisBottomLabel = axisOptions.YAxisBottomLabel;
         chart.ManualYAxisMax = axisOptions.AdaptiveYAxis
             ? null
             : TryParseManualYAxisMax(axisOptions.ManualYAxisMaxText);

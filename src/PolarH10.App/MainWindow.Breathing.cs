@@ -19,8 +19,8 @@ public partial class MainWindow
         public bool UsesExternalTelemetry;
         public PolarBreathingTelemetry LastTelemetry;
         public readonly List<float> OutputValues = [];
-        public readonly List<float> Volume3dValues = [];
-        public readonly List<float> VolumeXzValues = [];
+        public readonly List<float> Waveform3dValues = [];
+        public readonly List<float> WaveformXzValues = [];
         public readonly List<string> LogLines = [];
         public bool HasPlottedValue;
         public float LastPlottedValue;
@@ -28,8 +28,8 @@ public partial class MainWindow
         public void ClearSeries()
         {
             OutputValues.Clear();
-            Volume3dValues.Clear();
-            VolumeXzValues.Clear();
+            Waveform3dValues.Clear();
+            WaveformXzValues.Clear();
             HasPlottedValue = false;
             LastPlottedValue = 0f;
         }
@@ -96,7 +96,7 @@ public partial class MainWindow
     private void RebuildBreathingChart()
     {
         _breathingChart = CreateChart("Breathing", _breathingChartAxisOptions);
-        _breathingOutputSeries = _breathingChart.AddSeries("Volume", FocusBlue, 360);
+        _breathingOutputSeries = _breathingChart.AddSeries("Phase", FocusBlue, 360);
         _breathing3dSeries = _breathingChart.AddSeries("3D", SignalRed, 360);
         _breathingXzSeries = _breathingChart.AddSeries("XZ", TelemetryGreen, 360);
 
@@ -119,9 +119,9 @@ public partial class MainWindow
     {
         foreach (var value in state.OutputValues)
             _breathingChart.Push(_breathingOutputSeries, value);
-        foreach (var value in state.Volume3dValues)
+        foreach (var value in state.Waveform3dValues)
             _breathingChart.Push(_breathing3dSeries, value);
-        foreach (var value in state.VolumeXzValues)
+        foreach (var value in state.WaveformXzValues)
             _breathingChart.Push(_breathingXzSeries, value);
     }
 
@@ -179,36 +179,41 @@ public partial class MainWindow
         if (!state.HasPlottedValue)
             return true;
 
-        return Math.Abs(state.LastPlottedValue - telemetry.CurrentVolume01) >= 0.0005f ||
+        float plotValue = GetBreathingPlotValue(telemetry);
+        return Math.Abs(state.LastPlottedValue - plotValue) >= 0.0005f ||
                telemetry.CurrentState != state.LastTelemetry.CurrentState ||
                telemetry.IsCalibrated != state.LastTelemetry.IsCalibrated;
     }
 
     private void AppendBreathingValue(string address, DeviceBreathingState state, PolarBreathingTelemetry telemetry)
     {
-        AppendRolling(state.OutputValues, telemetry.CurrentVolume01);
-        AppendRolling(state.Volume3dValues, telemetry.Volume3d01);
-        AppendRolling(state.VolumeXzValues, telemetry.VolumeXz01);
+        float plotValue = GetBreathingPlotValue(telemetry);
+        AppendRolling(state.OutputValues, plotValue);
+        AppendRolling(state.Waveform3dValues, telemetry.Waveform3d);
+        AppendRolling(state.WaveformXzValues, telemetry.WaveformXz);
         state.HasPlottedValue = true;
-        state.LastPlottedValue = telemetry.CurrentVolume01;
+        state.LastPlottedValue = plotValue;
 
         if (ShouldPlotLiveBreathing(telemetry))
         {
             var chartState = GetOrCreateChartState(address);
-            AppendRolling(chartState.BreathingValues, telemetry.CurrentVolume01);
-            PushMetricSampleToTelemetryCharts(address, TelemetryMetric.Breathing, telemetry.CurrentVolume01);
+            AppendRolling(chartState.BreathingValues, plotValue);
+            PushMetricSampleToTelemetryCharts(address, TelemetryMetric.Breathing, plotValue);
             if (_liveSeriesBindings.TryGetValue(address, out var binding))
-                _liveBreathingChart.Push(binding.Breathing, telemetry.CurrentVolume01);
+                _liveBreathingChart.Push(binding.Breathing, plotValue);
         }
 
         if (!string.IsNullOrWhiteSpace(_selectedAddress) &&
             string.Equals(_selectedAddress, _breathingChartAddress, StringComparison.OrdinalIgnoreCase))
         {
-            _breathingChart.Push(_breathingOutputSeries, telemetry.CurrentVolume01);
-            _breathingChart.Push(_breathing3dSeries, telemetry.Volume3d01);
-            _breathingChart.Push(_breathingXzSeries, telemetry.VolumeXz01);
+            _breathingChart.Push(_breathingOutputSeries, plotValue);
+            _breathingChart.Push(_breathing3dSeries, telemetry.Waveform3d);
+            _breathingChart.Push(_breathingXzSeries, telemetry.WaveformXz);
         }
     }
+
+    private static float GetBreathingPlotValue(PolarBreathingTelemetry telemetry)
+        => telemetry.CurrentWaveform;
 
     private static void AppendRolling(List<float> values, float value, int maxCount = 360)
     {
@@ -354,7 +359,7 @@ public partial class MainWindow
             RebuildBreathingChart();
 
         var telemetry = state.HasTelemetry ? state.LastTelemetry : state.Tracker.GetTelemetry();
-        BreathingVolumeValueText.Text = $"{telemetry.CurrentVolume01:0.00}";
+        BreathingVolumeValueText.Text = FormatBreathingPhaseValue(telemetry.CurrentWaveform);
         BreathingStateValueText.Text = FormatBreathingState(telemetry.CurrentState);
         BreathingTrackingValueText.Text = telemetry.HasTracking
             ? "Tracking ready"
@@ -393,7 +398,7 @@ public partial class MainWindow
             : "n/a";
         BreathingTelemetryAxisText.Text = FormatVector3(telemetry.Axis);
         BreathingTelemetryCenterText.Text = FormatVector3(telemetry.Center);
-        BreathingTelemetryVolumesText.Text = $"out {telemetry.CurrentVolume01:0.00} | 3D {telemetry.Volume3d01:0.00} | XZ {telemetry.VolumeXz01:0.00}";
+        BreathingTelemetryVolumesText.Text = $"phase {FormatBreathingPhaseValue(telemetry.CurrentWaveform)} | radius {telemetry.CurrentVolume01:0.00} | 3D {FormatBreathingPhaseValue(telemetry.Waveform3d)} | XZ {FormatBreathingPhaseValue(telemetry.WaveformXz)}";
         BreathingTelemetryFailureText.Text = string.IsNullOrWhiteSpace(telemetry.LastCalibrationFailureReason)
             ? "none"
             : telemetry.LastCalibrationFailureReason;
@@ -416,6 +421,9 @@ public partial class MainWindow
         PolarBreathingState.Pausing => "Pausing",
         _ => "Bad tracking",
     };
+
+    private static string FormatBreathingPhaseValue(float value)
+        => value >= 0f ? $"+{value:0.00}" : $"{value:0.00}";
 
     private static string FormatBaseMode(PolarBreathingTelemetry telemetry)
     {

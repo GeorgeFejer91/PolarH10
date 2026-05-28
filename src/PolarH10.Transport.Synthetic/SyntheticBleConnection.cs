@@ -270,6 +270,7 @@ internal sealed class SyntheticBleConnection : IBleConnection, ISyntheticBreathi
         PolarBreathingState state = Enum.TryParse(breathing.State, ignoreCase: true, out PolarBreathingState parsed)
             ? parsed
             : PolarBreathingState.Pausing;
+        float waveform = VolumeToWaveform(breathing.Volume01);
 
         return new PolarBreathingTelemetry(
             IsTransportConnected: true,
@@ -300,6 +301,13 @@ internal sealed class SyntheticBleConnection : IBleConnection, ISyntheticBreathi
             LastSampleAgeSeconds: Math.Max(0f, (float)(DateTimeOffset.UtcNow - breathing.SampleTimeUtc).TotalSeconds),
             LastCalibrationFailureReason: string.Empty,
             Settings: PolarBreathingSettings.CreateDefault(),
-            LastSampleReceivedAtUtc: breathing.SampleTimeUtc);
+            LastSampleReceivedAtUtc: breathing.SampleTimeUtc,
+            CurrentWaveform: waveform,
+            Waveform3d: waveform,
+            WaveformBase: waveform,
+            WaveformXz: waveform);
     }
+
+    private static float VolumeToWaveform(float volume01)
+        => ((Math.Clamp(volume01, 0f, 1f) - 0.5f) * 2f);
 }

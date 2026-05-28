@@ -51,8 +51,12 @@ public sealed class WaveformChart : FrameworkElement
     private bool _dirty;
     private bool _normalizePerSeries;
     private bool _adaptiveYAxis = true;
+    private bool _adaptiveYAxisSymmetric;
     private double? _manualYAxisMax;
     private bool _manualYAxisSymmetric;
+    private string? _yAxisTopLabel;
+    private string? _yAxisMiddleLabel;
+    private string? _yAxisBottomLabel;
     private bool _hasFrozenYAxisRange;
     private double _frozenYAxisMin;
     private double _frozenYAxisMax;
@@ -98,6 +102,23 @@ public sealed class WaveformChart : FrameworkElement
     }
 
     /// <summary>
+    /// When true, adaptive Y-axis ranges are centered on zero as [-max, +max].
+    /// </summary>
+    public bool AdaptiveYAxisSymmetric
+    {
+        get => _adaptiveYAxisSymmetric;
+        set
+        {
+            if (_adaptiveYAxisSymmetric == value)
+                return;
+
+            _adaptiveYAxisSymmetric = value;
+            _hasFrozenYAxisRange = false;
+            _dirty = true;
+        }
+    }
+
+    /// <summary>
     /// Optional fixed Y-axis maximum used when adaptive scaling is disabled.
     /// </summary>
     public double? ManualYAxisMax
@@ -126,6 +147,45 @@ public sealed class WaveformChart : FrameworkElement
                 return;
 
             _manualYAxisSymmetric = value;
+            _dirty = true;
+        }
+    }
+
+    public string? YAxisTopLabel
+    {
+        get => _yAxisTopLabel;
+        set
+        {
+            if (string.Equals(_yAxisTopLabel, value, StringComparison.Ordinal))
+                return;
+
+            _yAxisTopLabel = value;
+            _dirty = true;
+        }
+    }
+
+    public string? YAxisMiddleLabel
+    {
+        get => _yAxisMiddleLabel;
+        set
+        {
+            if (string.Equals(_yAxisMiddleLabel, value, StringComparison.Ordinal))
+                return;
+
+            _yAxisMiddleLabel = value;
+            _dirty = true;
+        }
+    }
+
+    public string? YAxisBottomLabel
+    {
+        get => _yAxisBottomLabel;
+        set
+        {
+            if (string.Equals(_yAxisBottomLabel, value, StringComparison.Ordinal))
+                return;
+
+            _yAxisBottomLabel = value;
             _dirty = true;
         }
     }
@@ -272,7 +332,11 @@ public sealed class WaveformChart : FrameworkElement
         {
             double y = top + chartHeight * i / 4.0;
             double value = yMax - (yMax - yMin) * i / 4.0;
-            var label = MakeText(value.ToString("G4"), 9, MutedBrush, dpi, UiTypeface);
+            string labelText = FormatYAxisLabel(i, value);
+            if (string.IsNullOrEmpty(labelText))
+                continue;
+
+            var label = MakeText(labelText, 9, MutedBrush, dpi, UiTypeface);
             dc.DrawText(label, new Point(left - label.Width - 6, y - label.Height / 2));
         }
 
@@ -353,9 +417,40 @@ public sealed class WaveformChart : FrameworkElement
             yMax += 1;
         }
 
+        if (AdaptiveYAxisSymmetric)
+        {
+            double maxAbs = Math.Max(Math.Abs(yMin), Math.Abs(yMax));
+            if (maxAbs < 1e-6)
+                maxAbs = 1d;
+
+            maxAbs *= 1.05d;
+            yMin = -maxAbs;
+            yMax = maxAbs;
+            return;
+        }
+
         double pad = (yMax - yMin) * 0.05;
         yMin -= pad;
         yMax += pad;
+    }
+
+    private string FormatYAxisLabel(int index, double value)
+    {
+        bool hasSemanticLabels =
+            !string.IsNullOrWhiteSpace(YAxisTopLabel) ||
+            !string.IsNullOrWhiteSpace(YAxisMiddleLabel) ||
+            !string.IsNullOrWhiteSpace(YAxisBottomLabel);
+
+        if (!hasSemanticLabels)
+            return value.ToString("G4", CultureInfo.InvariantCulture);
+
+        return index switch
+        {
+            0 => YAxisTopLabel ?? string.Empty,
+            2 => YAxisMiddleLabel ?? string.Empty,
+            4 => YAxisBottomLabel ?? string.Empty,
+            _ => string.Empty,
+        };
     }
 
     private void DrawEmptyState(

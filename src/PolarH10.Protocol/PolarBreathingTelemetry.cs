@@ -31,4 +31,8 @@ public readonly record struct PolarBreathingTelemetry(
     float LastSampleAgeSeconds,
     string LastCalibrationFailureReason,
     PolarBreathingSettings Settings,
-    DateTimeOffset? LastSampleReceivedAtUtc);
+    DateTimeOffset? LastSampleReceivedAtUtc,
+    float CurrentWaveform = 0f,
+    float Waveform3d = 0f,
+    float WaveformBase = 0f,
+    float WaveformXz = 0f);

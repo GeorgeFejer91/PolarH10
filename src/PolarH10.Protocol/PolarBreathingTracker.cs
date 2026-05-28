@@ -70,14 +70,18 @@ public sealed class PolarBreathingTracker
     private bool _hasReceivedAnySample;
 
     private float _currentVolume = 0.5f;
+    private float _currentWaveform;
     private PolarBreathingState _currentState = PolarBreathingState.BadTracking;
     private bool _hasStateSample;
-    private float _lastStateVolume;
+    private float _lastStateWaveform;
     private float _lastStateAt;
 
     private float _lastAcc3dVolume = 0.5f;
     private float _lastAccBaseVolume = 0.5f;
     private float _lastAccXzVolume = 0.5f;
+    private float _lastAcc3dWaveform;
+    private float _lastAccBaseWaveform;
+    private float _lastAccXzWaveform;
 
     public PolarBreathingTracker(PolarBreathingSettings? settings = null)
     {
@@ -131,6 +135,7 @@ public sealed class PolarBreathingTracker
         {
             _currentState = PolarBreathingState.BadTracking;
             _hasStateSample = false;
+            _currentWaveform = 0f;
         }
     }
 
@@ -245,7 +250,11 @@ public sealed class PolarBreathingTracker
             LastSampleAgeSeconds: age,
             LastCalibrationFailureReason: _lastCalibrationFailureReason,
             Settings: Settings,
-            LastSampleReceivedAtUtc: LastSampleReceivedAtUtc);
+            LastSampleReceivedAtUtc: LastSampleReceivedAtUtc,
+            CurrentWaveform: _currentWaveform,
+            Waveform3d: _lastAcc3dWaveform,
+            WaveformBase: _lastAccBaseWaveform,
+            WaveformXz: _lastAccXzWaveform);
     }
 
     private void Advance(float now)
@@ -256,6 +265,7 @@ public sealed class PolarBreathingTracker
             if (age > Math.Max(0.1f, Settings.StaleTimeoutSeconds))
             {
                 SetVolume(0.5f);
+                _currentWaveform = 0f;
                 _currentState = PolarBreathingState.BadTracking;
                 _hasStateSample = false;
             }
@@ -692,7 +702,9 @@ public sealed class PolarBreathingTracker
         }
 
         float volume3d = InverseLerp(_boundMin, _boundMax, _projectionEma);
+        float waveform3d = NormalizeProjectionToSigned(_boundMin, _boundMax, _projectionEma);
         float xzVolume = volume3d;
+        float xzWaveform = waveform3d;
         bool hasXzProjection = false;
         float xzProjectionForBounds = 0f;
 
@@ -712,17 +724,24 @@ public sealed class PolarBreathingTracker
             hasXzProjection = true;
             xzProjectionForBounds = _xzProjectionEma;
             xzVolume = InverseLerp(_xzBoundMin, _xzBoundMax, _xzProjectionEma);
+            xzWaveform = NormalizeProjectionToSigned(_xzBoundMin, _xzBoundMax, _xzProjectionEma);
         }
 
         RecordAdaptiveProjectionSample(now, _projectionEma, xzProjectionForBounds, hasXzProjection);
 
         bool useXzBase = Settings.BaseMode == PolarBreathingBaseMode.Xz && _hasXzModel;
         float baseVolume = useXzBase ? xzVolume : volume3d;
+        float baseWaveform = useXzBase ? xzWaveform : waveform3d;
         float outputVolume = Settings.InvertVolume ? 1f - baseVolume : baseVolume;
+        float outputWaveform = Settings.InvertVolume ? -baseWaveform : baseWaveform;
 
         _lastAcc3dVolume = volume3d;
         _lastAccBaseVolume = baseVolume;
         _lastAccXzVolume = xzVolume;
+        _lastAcc3dWaveform = waveform3d;
+        _lastAccBaseWaveform = baseWaveform;
+        _lastAccXzWaveform = xzWaveform;
+        _currentWaveform = outputWaveform;
         SetVolume(outputVolume);
         UpdateStateFromVolume(now);
     }
@@ -739,7 +758,7 @@ public sealed class PolarBreathingTracker
         if (!_hasStateSample)
         {
             _hasStateSample = true;
-            _lastStateVolume = _currentVolume;
+            _lastStateWaveform = _currentWaveform;
             _lastStateAt = now;
             _currentState = PolarBreathingState.Pausing;
             return;
@@ -747,14 +766,14 @@ public sealed class PolarBreathingTracker
 
         if ((now - _lastStateAt) > Math.Max(0.05f, Settings.StaleTimeoutSeconds))
         {
-            _lastStateVolume = _currentVolume;
+            _lastStateWaveform = _currentWaveform;
             _lastStateAt = now;
             _currentState = PolarBreathingState.BadTracking;
             return;
         }
 
-        float delta = _currentVolume - _lastStateVolume;
-        _lastStateVolume = _currentVolume;
+        float delta = _currentWaveform - _lastStateWaveform;
+        _lastStateWaveform = _currentWaveform;
         _lastStateAt = now;
 
         if (delta > Math.Max(0.0001f, Settings.StateDeltaThreshold))
@@ -881,6 +900,14 @@ public sealed class PolarBreathingTracker
         {
             _currentState = PolarBreathingState.BadTracking;
             _hasStateSample = false;
+            _currentWaveform = 0f;
+            _lastStateWaveform = 0f;
+            _lastAcc3dVolume = 0.5f;
+            _lastAccBaseVolume = 0.5f;
+            _lastAccXzVolume = 0.5f;
+            _lastAcc3dWaveform = 0f;
+            _lastAccBaseWaveform = 0f;
+            _lastAccXzWaveform = 0f;
         }
     }
 
@@ -932,13 +959,17 @@ public sealed class PolarBreathingTracker
         _lastSampleAt = -1f;
         _hasReceivedAnySample = false;
         _currentVolume = 0.5f;
+        _currentWaveform = 0f;
         _currentState = PolarBreathingState.BadTracking;
         _hasStateSample = false;
-        _lastStateVolume = 0f;
+        _lastStateWaveform = 0f;
         _lastStateAt = 0f;
         _lastAcc3dVolume = 0.5f;
         _lastAccBaseVolume = 0.5f;
         _lastAccXzVolume = 0.5f;
+        _lastAcc3dWaveform = 0f;
+        _lastAccBaseWaveform = 0f;
+        _lastAccXzWaveform = 0f;
         AccFrameCount = 0;
         AccSampleCount = 0;
         LastSampleReceivedAtUtc = null;
@@ -1052,6 +1083,16 @@ public sealed class PolarBreathingTracker
             return 0.5f;
 
         return Clamp01((value - min) / (max - min));
+    }
+
+    private static float NormalizeProjectionToSigned(float min, float max, float value)
+    {
+        float span = max - min;
+        if (Math.Abs(span) < 1e-6f)
+            return 0f;
+
+        float midpoint = (min + max) * 0.5f;
+        return (value - midpoint) / (span * 0.5f);
     }
 
     private static float Clamp01(float value) => Math.Clamp(value, 0f, 1f);

@@ -91,10 +91,7 @@ public partial class MainWindow
             Label = label,
             Host = host,
             Selector = selector,
-            AxisOptions = new ChartAxisOptions
-            {
-                ManualYAxisSymmetric = MetricUsesSymmetricYAxis(metric),
-            },
+            AxisOptions = CreateMetricAxisOptions(metric),
             Metric = metric,
         };
     }
@@ -108,7 +105,7 @@ public partial class MainWindow
     private void RebuildTelemetrySummarySlot(TelemetrySummarySlot slot)
     {
         slot.SeriesByAddress.Clear();
-        slot.AxisOptions.ManualYAxisSymmetric = MetricUsesSymmetricYAxis(slot.Metric);
+        ApplyMetricAxisOptions(slot.AxisOptions, slot.Metric);
         slot.Chart = CreateChart(GetTelemetryMetricTitle(slot.Metric), slot.AxisOptions);
 
         List<string> trackedAddresses = GetTrackedChartAddresses();
@@ -199,11 +196,41 @@ public partial class MainWindow
         _ => 360,
     };
 
+    private static ChartAxisOptions CreateMetricAxisOptions(TelemetryMetric metric)
+    {
+        var options = new ChartAxisOptions();
+        ApplyMetricAxisOptions(options, metric);
+        return options;
+    }
+
+    private static void ApplyMetricAxisOptions(ChartAxisOptions options, TelemetryMetric metric)
+    {
+        options.ManualYAxisSymmetric = MetricUsesSymmetricYAxis(metric);
+        options.AdaptiveYAxisSymmetric = MetricUsesAdaptiveSymmetricYAxis(metric);
+
+        if (metric == TelemetryMetric.Breathing)
+        {
+            options.YAxisTopLabel = "Inhale";
+            options.YAxisMiddleLabel = "Neutral";
+            options.YAxisBottomLabel = "Exhale";
+        }
+        else
+        {
+            options.YAxisTopLabel = null;
+            options.YAxisMiddleLabel = null;
+            options.YAxisBottomLabel = null;
+        }
+    }
+
     private static bool MetricUsesSymmetricYAxis(TelemetryMetric metric) => metric is
         TelemetryMetric.Ecg or
+        TelemetryMetric.Breathing or
         TelemetryMetric.AccX or
         TelemetryMetric.AccY or
         TelemetryMetric.AccZ;
+
+    private static bool MetricUsesAdaptiveSymmetricYAxis(TelemetryMetric metric)
+        => metric == TelemetryMetric.Breathing;
 
     private void RefreshTelemetrySummaryCharts()
     {

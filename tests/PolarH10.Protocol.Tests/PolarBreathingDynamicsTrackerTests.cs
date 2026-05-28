@@ -226,6 +226,7 @@ public sealed class PolarBreathingDynamicsTrackerTests
         bool tracking)
     {
         float volume = Math.Clamp(volumeBase01, 0f, 1f);
+        float waveform = VolumeToWaveform(volume);
         return new PolarBreathingTelemetry(
             IsTransportConnected: connected,
             HasReceivedAnySample: true,
@@ -255,6 +256,13 @@ public sealed class PolarBreathingDynamicsTrackerTests
             LastSampleAgeSeconds: 0f,
             LastCalibrationFailureReason: string.Empty,
             Settings: PolarBreathingSettings.CreateDefault(),
-            LastSampleReceivedAtUtc: sampleAtUtc);
+            LastSampleReceivedAtUtc: sampleAtUtc,
+            CurrentWaveform: waveform,
+            Waveform3d: waveform,
+            WaveformBase: waveform,
+            WaveformXz: waveform);
     }
+
+    private static float VolumeToWaveform(float volume01)
+        => ((Math.Clamp(volume01, 0f, 1f) - 0.5f) * 2f);
 }

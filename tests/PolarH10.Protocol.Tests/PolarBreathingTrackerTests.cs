@@ -31,6 +31,8 @@ public sealed class PolarBreathingTrackerTests
 
         float minVolume = 1f;
         float maxVolume = 0f;
+        float minWaveform = float.MaxValue;
+        float maxWaveform = float.MinValue;
         bool sawDirectionalState = false;
 
         for (int frameIndex = 40; frameIndex < 90; frameIndex++)
@@ -44,6 +46,8 @@ public sealed class PolarBreathingTrackerTests
 
             minVolume = Math.Min(minVolume, telemetry.CurrentVolume01);
             maxVolume = Math.Max(maxVolume, telemetry.CurrentVolume01);
+            minWaveform = Math.Min(minWaveform, telemetry.CurrentWaveform);
+            maxWaveform = Math.Max(maxWaveform, telemetry.CurrentWaveform);
             sawDirectionalState |= telemetry.CurrentState is PolarBreathingState.Inhaling or PolarBreathingState.Exhaling;
         }
 
@@ -52,6 +56,7 @@ public sealed class PolarBreathingTrackerTests
         Assert.True(finalTelemetry.IsCalibrated);
         Assert.True(finalTelemetry.HasTracking);
         Assert.True(maxVolume - minVolume > 0.25f);
+        Assert.True(maxWaveform - minWaveform > 0.5f);
         Assert.True(sawDirectionalState);
     }
 
@@ -68,6 +73,7 @@ public sealed class PolarBreathingTrackerTests
         Assert.False(telemetry.IsCalibrated);
         Assert.False(telemetry.IsCalibrating);
         Assert.Equal(0.5f, telemetry.CurrentVolume01, 3);
+        Assert.Equal(0f, telemetry.CurrentWaveform, 3);
         Assert.True(telemetry.Settings.InvertVolume);
     }
 

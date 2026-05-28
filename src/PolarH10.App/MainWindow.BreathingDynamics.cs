@@ -745,6 +745,7 @@ public partial class MainWindow
     private static PolarBreathingTelemetry CreatePreviewBreathingTelemetry(float volumeBase01, DateTimeOffset? sampleAtUtc = null)
     {
         float volume = Math.Clamp(volumeBase01, 0f, 1f);
+        float waveform = VolumeToWaveform(volume);
         return new PolarBreathingTelemetry(
             IsTransportConnected: true,
             HasReceivedAnySample: true,
@@ -774,6 +775,13 @@ public partial class MainWindow
             LastSampleAgeSeconds: 0f,
             LastCalibrationFailureReason: string.Empty,
             Settings: PolarBreathingSettings.CreateDefault(),
-            LastSampleReceivedAtUtc: sampleAtUtc ?? DateTimeOffset.UtcNow);
+            LastSampleReceivedAtUtc: sampleAtUtc ?? DateTimeOffset.UtcNow,
+            CurrentWaveform: waveform,
+            Waveform3d: waveform,
+            WaveformBase: waveform,
+            WaveformXz: waveform);
     }
+
+    private static float VolumeToWaveform(float volume01)
+        => ((Math.Clamp(volume01, 0f, 1f) - 0.5f) * 2f);
 }
