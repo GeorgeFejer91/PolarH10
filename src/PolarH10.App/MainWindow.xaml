@@ -738,6 +738,7 @@
                                                     <RowDefinition Height="Auto" />
                                                     <RowDefinition Height="Auto" />
                                                     <RowDefinition Height="Auto" />
+                                                    <RowDefinition Height="Auto" />
                                                 </Grid.RowDefinitions>
 
                                                 <TextBlock Text="Breath visualizer" Style="{StaticResource MetricLabelStyle}" />
@@ -773,6 +774,16 @@
                                                            FontWeight="Bold"
                                                            Foreground="{StaticResource GraphiteBrush}"
                                                            HorizontalAlignment="Center" />
+
+                                                <Button x:Name="BreathingVisualizerMetricButton"
+                                                        Grid.Row="3"
+                                                        Content="Metric: Output"
+                                                        Click="OnBreathingVisualizerMetricClick"
+                                                        Width="132"
+                                                        Height="28"
+                                                        Margin="0,8,0,0"
+                                                        HorizontalAlignment="Center"
+                                                        ToolTip="Choose which breathing estimate drives the circle radius." />
                                             </Grid>
                                         </Grid>
                                     </Border>

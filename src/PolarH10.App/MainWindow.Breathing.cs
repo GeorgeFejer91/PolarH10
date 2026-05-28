@@ -12,6 +12,15 @@ public partial class MainWindow
     private const double BreathingVisualizerMinDiameter = 44d;
     private const double BreathingVisualizerMaxDiameter = 116d;
 
+    private enum BreathingFeedbackMetric
+    {
+        Output,
+        ThreeD,
+        Xz,
+    }
+
+    private BreathingFeedbackMetric _breathingFeedbackMetric = BreathingFeedbackMetric.Output;
+
     private sealed class DeviceBreathingState
     {
         public PolarBreathingTracker Tracker { get; } = new(AppBreathingDefaults);
@@ -341,6 +350,7 @@ public partial class MainWindow
             BreathingTelemetryVolumesText.Text = "--";
             BreathingTelemetryFailureText.Text = "--";
             UpdateBreathingVisualizer(null);
+            UpdateBreathingVisualizerMetricButton(null);
             BreathingStartCalibrationButton.IsEnabled = false;
             BreathingCancelCalibrationButton.IsEnabled = false;
             BreathingResetTrackerButton.IsEnabled = false;
@@ -403,6 +413,7 @@ public partial class MainWindow
             ? "none"
             : telemetry.LastCalibrationFailureReason;
         UpdateBreathingVisualizer(telemetry);
+        UpdateBreathingVisualizerMetricButton(telemetry);
 
         SetBreathingStatus(BuildBreathingStatusLine(telemetry), telemetry.HasTracking ? "TelemetryGreenBrush" : telemetry.IsTransportConnected ? "FocusBlueBrush" : "GraphiteBrush");
 
@@ -566,7 +577,7 @@ public partial class MainWindow
             return;
         }
 
-        var value01 = GetBreathingVisualizerRadius01(telemetry.Value);
+        var value01 = GetBreathingVisualizerRadius01(telemetry.Value, _breathingFeedbackMetric);
         double diameter = BreathingVisualizerMinDiameter +
             ((BreathingVisualizerMaxDiameter - BreathingVisualizerMinDiameter) * value01);
 
@@ -586,8 +597,24 @@ public partial class MainWindow
             opacity: telemetry.Value.HasTracking ? 1d : 0.62d);
     }
 
-    private static double GetBreathingVisualizerRadius01(PolarBreathingTelemetry telemetry)
-        => Math.Clamp(telemetry.CurrentVolume01, 0f, 1f);
+    private static double GetBreathingVisualizerRadius01(PolarBreathingTelemetry telemetry, BreathingFeedbackMetric metric)
+        => Math.Clamp(GetBreathingFeedbackVolume01(telemetry, metric), 0f, 1f);
+
+    private static float GetBreathingFeedbackVolume01(PolarBreathingTelemetry telemetry, BreathingFeedbackMetric metric)
+        => metric switch
+        {
+            BreathingFeedbackMetric.ThreeD => telemetry.Volume3d01,
+            BreathingFeedbackMetric.Xz => telemetry.VolumeXz01,
+            _ => telemetry.CurrentVolume01,
+        };
+
+    private static float GetBreathingFeedbackWaveform(PolarBreathingTelemetry telemetry, BreathingFeedbackMetric metric)
+        => metric switch
+        {
+            BreathingFeedbackMetric.ThreeD => telemetry.Waveform3d,
+            BreathingFeedbackMetric.Xz => telemetry.WaveformXz,
+            _ => telemetry.CurrentWaveform,
+        };
 
     private void SetBreathingVisualizerState(string phaseText, string brushKey, double diameter, double opacity)
     {
@@ -610,6 +637,43 @@ public partial class MainWindow
         if (telemetry.IsTransportConnected)
             return "FocusBlueBrush";
         return "GraphiteBrush";
+    }
+
+    private void UpdateBreathingVisualizerMetricButton(PolarBreathingTelemetry? telemetry)
+    {
+        BreathingVisualizerMetricButton.Content = $"Metric: {FormatBreathingFeedbackMetric(_breathingFeedbackMetric)}";
+        BreathingVisualizerMetricButton.ToolTip = telemetry is PolarBreathingTelemetry value
+            ? $"Visualizer source {FormatBreathingFeedbackMetric(_breathingFeedbackMetric, telemetry)}; radius {GetBreathingFeedbackVolume01(value, _breathingFeedbackMetric):0.00}; phase {FormatBreathingPhaseValue(GetBreathingFeedbackWaveform(value, _breathingFeedbackMetric))}"
+            : "Choose which breathing estimate drives the circle radius.";
+    }
+
+    private static string FormatBreathingFeedbackMetric(BreathingFeedbackMetric metric, PolarBreathingTelemetry? telemetry = null)
+        => metric switch
+        {
+            BreathingFeedbackMetric.ThreeD => "3D",
+            BreathingFeedbackMetric.Xz => telemetry.HasValue && !telemetry.Value.HasXzModel ? "XZ fallback" : "XZ",
+            _ => "Output",
+        };
+
+    private void OnBreathingVisualizerMetricClick(object sender, RoutedEventArgs e)
+    {
+        _breathingFeedbackMetric = _breathingFeedbackMetric switch
+        {
+            BreathingFeedbackMetric.Output => BreathingFeedbackMetric.ThreeD,
+            BreathingFeedbackMetric.ThreeD => BreathingFeedbackMetric.Xz,
+            _ => BreathingFeedbackMetric.Output,
+        };
+
+        PolarBreathingTelemetry? telemetry = null;
+        if (!string.IsNullOrWhiteSpace(_selectedAddress) &&
+            _breathingStates.TryGetValue(_selectedAddress, out var state))
+        {
+            telemetry = state.HasTelemetry ? state.LastTelemetry : state.Tracker.GetTelemetry();
+        }
+
+        UpdateBreathingVisualizer(telemetry);
+        UpdateBreathingVisualizerMetricButton(telemetry);
+        SetBreathingStatus($"Breath visualizer using {FormatBreathingFeedbackMetric(_breathingFeedbackMetric, telemetry)}", "FocusBlueBrush");
     }
 
     private void LoadBreathingSettingsToUi(PolarBreathingSettings settings)
