@@ -598,31 +598,81 @@
                                     </Grid.ColumnDefinitions>
 
                                     <Border Grid.Column="0" Style="{StaticResource DarkPanelFrameStyle}" Margin="0,0,10,0">
-                                        <StackPanel>
-                                            <TextBlock Text="Breathing volume" Style="{StaticResource MetricLabelStyle}" />
-                                            <TextBlock x:Name="BreathingVolumeValueText"
-                                                       Text="--"
-                                                       FontSize="54"
-                                                       FontWeight="Bold"
-                                                       Foreground="{StaticResource FocusBlueBrush}" />
-                                            <TextBlock x:Name="BreathingStateValueText"
-                                                       Text="Bad tracking"
-                                                       FontSize="18"
-                                                       FontWeight="Bold"
-                                                       Margin="0,4,0,0" />
-                                            <TextBlock x:Name="BreathingTrackingValueText"
-                                                       Text="Awaiting device selection"
-                                                       FontSize="14"
-                                                       FontWeight="SemiBold"
-                                                       Foreground="{StaticResource GraphiteBrush}"
-                                                       Margin="0,8,0,0" />
-                                            <TextBlock x:Name="BreathingCalibrationValueText"
-                                                       Text="No tracker"
-                                                       FontSize="14"
-                                                       FontWeight="SemiBold"
-                                                       Foreground="{StaticResource GraphiteBrush}"
-                                                       Margin="0,2,0,0" />
-                                        </StackPanel>
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="184" />
+                                            </Grid.ColumnDefinitions>
+
+                                            <StackPanel Grid.Column="0">
+                                                <TextBlock Text="Breathing volume" Style="{StaticResource MetricLabelStyle}" />
+                                                <TextBlock x:Name="BreathingVolumeValueText"
+                                                           Text="--"
+                                                           FontSize="54"
+                                                           FontWeight="Bold"
+                                                           Foreground="{StaticResource FocusBlueBrush}" />
+                                                <TextBlock x:Name="BreathingStateValueText"
+                                                           Text="Bad tracking"
+                                                           FontSize="18"
+                                                           FontWeight="Bold"
+                                                           Margin="0,4,0,0" />
+                                                <TextBlock x:Name="BreathingTrackingValueText"
+                                                           Text="Awaiting device selection"
+                                                           FontSize="14"
+                                                           FontWeight="SemiBold"
+                                                           Foreground="{StaticResource GraphiteBrush}"
+                                                           Margin="0,8,0,0" />
+                                                <TextBlock x:Name="BreathingCalibrationValueText"
+                                                           Text="No tracker"
+                                                           FontSize="14"
+                                                           FontWeight="SemiBold"
+                                                           Foreground="{StaticResource GraphiteBrush}"
+                                                           Margin="0,2,0,0" />
+                                            </StackPanel>
+
+                                            <Grid Grid.Column="1"
+                                                  HorizontalAlignment="Right">
+                                                <Grid.RowDefinitions>
+                                                    <RowDefinition Height="Auto" />
+                                                    <RowDefinition Height="Auto" />
+                                                    <RowDefinition Height="Auto" />
+                                                </Grid.RowDefinitions>
+
+                                                <TextBlock Text="Breath visualizer" Style="{StaticResource MetricLabelStyle}" />
+
+                                                <Border Grid.Row="1"
+                                                        Width="152"
+                                                        Height="132"
+                                                        HorizontalAlignment="Center"
+                                                        Margin="0,0,0,6"
+                                                        Background="{StaticResource SurfaceTintBrush}"
+                                                        BorderBrush="{StaticResource PanelEdgeBrush}"
+                                                        BorderThickness="1"
+                                                        CornerRadius="8">
+                                                    <Grid Width="124"
+                                                          Height="124"
+                                                          HorizontalAlignment="Center"
+                                                          VerticalAlignment="Center">
+                                                        <Ellipse x:Name="BreathingVisualizerCircle"
+                                                                 Width="72"
+                                                                 Height="72"
+                                                                 HorizontalAlignment="Center"
+                                                                 VerticalAlignment="Center"
+                                                                 Fill="Transparent"
+                                                                 Stroke="{StaticResource GraphiteBrush}"
+                                                                 StrokeThickness="5" />
+                                                    </Grid>
+                                                </Border>
+
+                                                <TextBlock x:Name="BreathingVisualizerPhaseText"
+                                                           Grid.Row="2"
+                                                           Text="No signal"
+                                                           FontSize="14"
+                                                           FontWeight="Bold"
+                                                           Foreground="{StaticResource GraphiteBrush}"
+                                                           HorizontalAlignment="Center" />
+                                            </Grid>
+                                        </Grid>
                                     </Border>
 
                                     <Border Grid.Column="1" Style="{StaticResource PanelFrameStyle}">

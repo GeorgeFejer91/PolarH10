@@ -11,7 +11,7 @@ Start with [Docs Home](docs/index.md) or the live
 [Pages site](https://mesmerprism.github.io/PolarH10/).
 If a public research preview release exists, install it from
 [Download & Install](https://mesmerprism.github.io/PolarH10/reference/download.html).
-The current installer channel is a self-signed Research Preview. The recommended path is the guided `PolarH10-Preview-Setup.exe` helper, which prompts for admin rights, trusts the published `PolarH10.cer` certificate, and opens App Installer for you.
+The current installer channel is a self-signed Research Preview. The recommended path is the guided `PolarH10-Preview-Setup.exe` helper, which trusts the published `PolarH10.cer` certificate when needed and installs the MSIX package directly.
 
 ## What It Gives You
 
@@ -256,12 +256,14 @@ Optional repository variable:
 Then create and push a tag like `v0.1.0`. The release workflow builds and tests
 the solution, packages the WPF app as `PolarH10.msix`, generates
 `PolarH10.appinstaller`, publishes the guided `PolarH10-Preview-Setup.exe`
-bootstrapper, exports `PolarH10.cer`, writes `SHA256SUMS.txt`, and uploads
-them to the GitHub release.
+bootstrapper, exports `PolarH10.cer`, builds `PolarH10-offline-installer.zip`,
+writes `SHA256SUMS.txt`, and uploads them to the GitHub release.
 
-The guided setup helper imports `PolarH10.cer` into `Local Machine > Trusted
-People` and then opens App Installer automatically. The fully manual fallback
-is still available if users prefer to trust the cert themselves first.
+The guided setup helper downloads `PolarH10.cer` and `PolarH10.msix`, imports
+the certificate into `Local Machine > Trusted People` only when needed, and
+installs the MSIX directly for the current Windows user. The `.appinstaller`
+asset is still published for environments that prefer App Installer, and the
+offline zip contains the MSIX, certificate, and a recovery install script.
 
 For a local unsigned packaging check, run:
 

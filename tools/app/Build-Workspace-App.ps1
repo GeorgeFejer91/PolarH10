@@ -22,6 +22,9 @@ New-Item -ItemType Directory -Force -Path $outputPath | Out-Null
 
 Write-Host "Building PolarH10.App into $outputPath ($Configuration)..." -ForegroundColor Cyan
 dotnet build $projectPath -c $Configuration -p:OutputPath="$outputPath\" | Out-Host
+if ($LASTEXITCODE -ne 0) {
+    throw "dotnet build failed for $projectPath with exit code $LASTEXITCODE"
+}
 
 if (-not (Test-Path $exePath)) {
     throw "Built executable not found at $exePath"

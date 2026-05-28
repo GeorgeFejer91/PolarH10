@@ -9,6 +9,8 @@ namespace PolarH10.App;
 public partial class MainWindow
 {
     private static readonly PolarBreathingSettings AppBreathingDefaults = PolarBreathingSettings.CreateDefault();
+    private const double BreathingVisualizerMinDiameter = 44d;
+    private const double BreathingVisualizerMaxDiameter = 116d;
 
     private sealed class DeviceBreathingState
     {
@@ -333,6 +335,7 @@ public partial class MainWindow
             BreathingTelemetryCenterText.Text = "--";
             BreathingTelemetryVolumesText.Text = "--";
             BreathingTelemetryFailureText.Text = "--";
+            UpdateBreathingVisualizer(null);
             BreathingStartCalibrationButton.IsEnabled = false;
             BreathingCancelCalibrationButton.IsEnabled = false;
             BreathingResetTrackerButton.IsEnabled = false;
@@ -394,6 +397,7 @@ public partial class MainWindow
         BreathingTelemetryFailureText.Text = string.IsNullOrWhiteSpace(telemetry.LastCalibrationFailureReason)
             ? "none"
             : telemetry.LastCalibrationFailureReason;
+        UpdateBreathingVisualizer(telemetry);
 
         SetBreathingStatus(BuildBreathingStatusLine(telemetry), telemetry.HasTracking ? "TelemetryGreenBrush" : telemetry.IsTransportConnected ? "FocusBlueBrush" : "GraphiteBrush");
 
@@ -540,6 +544,64 @@ public partial class MainWindow
     {
         BreathingStatusText.Text = text;
         BreathingStatusText.Foreground = ResourceBrush(brushKey);
+    }
+
+    private void UpdateBreathingVisualizer(PolarBreathingTelemetry? telemetry)
+    {
+        if (telemetry is null)
+        {
+            SetBreathingVisualizerState(
+                "No signal",
+                "GraphiteBrush",
+                BreathingVisualizerMinDiameter,
+                opacity: 0.52d);
+            return;
+        }
+
+        var value01 = GetBreathingVisualizerRadius01(telemetry.Value);
+        double diameter = BreathingVisualizerMinDiameter +
+            ((BreathingVisualizerMaxDiameter - BreathingVisualizerMinDiameter) * value01);
+
+        string brushKey = GetBreathingVisualizerBrushKey(telemetry.Value);
+        string phaseText = telemetry.Value.HasTracking
+            ? FormatBreathingState(telemetry.Value.CurrentState)
+            : telemetry.Value.IsCalibrating
+                ? "Calibrating"
+                : telemetry.Value.IsTransportConnected
+                    ? "Waiting"
+                    : "Offline";
+
+        SetBreathingVisualizerState(
+            phaseText,
+            brushKey,
+            diameter,
+            opacity: telemetry.Value.HasTracking ? 1d : 0.62d);
+    }
+
+    private static double GetBreathingVisualizerRadius01(PolarBreathingTelemetry telemetry)
+        => Math.Clamp(telemetry.CurrentVolume01, 0f, 1f);
+
+    private void SetBreathingVisualizerState(string phaseText, string brushKey, double diameter, double opacity)
+    {
+        BreathingVisualizerCircle.Width = diameter;
+        BreathingVisualizerCircle.Height = diameter;
+        BreathingVisualizerCircle.Stroke = ResourceBrush(brushKey);
+        BreathingVisualizerCircle.Opacity = opacity;
+        BreathingVisualizerCircle.StrokeThickness = diameter >= 92d ? 6d : 5d;
+
+        BreathingVisualizerPhaseText.Text = phaseText;
+        BreathingVisualizerPhaseText.Foreground = ResourceBrush(brushKey);
+    }
+
+    private static string GetBreathingVisualizerBrushKey(PolarBreathingTelemetry telemetry)
+    {
+        if (telemetry.HasTracking)
+            return GetBreathingAccentBrushKey(telemetry.CurrentState);
+        if (telemetry.IsCalibrating)
+            return "SafetyOrangeBrush";
+        if (telemetry.IsTransportConnected)
+            return "FocusBlueBrush";
+        return "GraphiteBrush";
     }
 
     private void LoadBreathingSettingsToUi(PolarBreathingSettings settings)

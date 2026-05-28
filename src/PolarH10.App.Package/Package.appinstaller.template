@@ -6,6 +6,7 @@
   <MainPackage Name="{Name}"
                Version="{Version}"
                Publisher="{Publisher}"
+               ProcessorArchitecture="{ProcessorArchitecture}"
                Uri="{MainPackageUri}" />
 
   <UpdateSettings>
