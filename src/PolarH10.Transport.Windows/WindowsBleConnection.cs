@@ -52,11 +52,15 @@ public sealed class WindowsBleConnection : IBleConnection
         return Task.CompletedTask;
     }
 
-    public Task<int> RequestMtuAsync(int desiredMtu, CancellationToken ct = default)
+    public Task<BleMtuResult> RequestMtuAsync(int desiredMtu, CancellationToken ct = default)
     {
         if (_gattSession == null) throw new InvalidOperationException("Not connected");
-        // WinRT negotiates MTU automatically; return the current negotiated PDU size.
-        return Task.FromResult((int)_gattSession.MaxPduSize);
+        int maxPduSize = (int)_gattSession.MaxPduSize;
+        return Task.FromResult(new BleMtuResult(
+            desiredMtu,
+            maxPduSize,
+            IsRequestControllable: false,
+            "Windows WinRT manages BLE PDU/MTU automatically for this connection."));
     }
 
     public async Task<IGattServiceHandle?> GetServiceAsync(string serviceUuid, CancellationToken ct = default)

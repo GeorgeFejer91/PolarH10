@@ -209,6 +209,7 @@
                         <Grid.RowDefinitions>
                             <RowDefinition Height="Auto" />
                             <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
                         </Grid.RowDefinitions>
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*" />
@@ -268,6 +269,16 @@
                                    FontWeight="Bold"
                                    Foreground="{StaticResource GraphiteBrush}"
                                    Text="" />
+                        <TextBlock x:Name="LatencyToplineText"
+                                   Grid.Row="2"
+                                   Grid.Column="0"
+                                   Grid.ColumnSpan="4"
+                                   Text="Latency: waiting for stream"
+                                   FontSize="13"
+                                   FontWeight="Bold"
+                                   Foreground="{StaticResource GraphiteBrush}"
+                                   Margin="0,10,0,0"
+                                   TextWrapping="Wrap" />
                     </Grid>
                 </Border>
 
@@ -310,6 +321,97 @@
                                 <TextBlock Text="Live telemetry"
                                            Style="{StaticResource SectionTitleStyle}"
                                            Margin="0,0,0,8" />
+
+                                <Border x:Name="LatencyPanel"
+                                        Style="{StaticResource PanelFrameStyle}"
+                                        Margin="0,0,0,12">
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="1.05*" />
+                                            <ColumnDefinition Width="0.95*" />
+                                        </Grid.ColumnDefinitions>
+
+                                        <StackPanel Margin="0,0,18,0">
+                                            <TextBlock Text="Latency estimate" Style="{StaticResource MetricLabelStyle}" />
+                                            <TextBlock x:Name="LatencyStatusText"
+                                                       Text="Estimated feedback delay: waiting for stream"
+                                                       FontSize="22"
+                                                       FontWeight="Bold"
+                                                       Foreground="{StaticResource GraphiteBrush}"
+                                                       Margin="0,2,0,4"
+                                                       TextWrapping="Wrap" />
+                                            <TextBlock x:Name="LatencyExplanationText"
+                                                       Text="Connect and start ECG/ACC streaming to estimate packet delay."
+                                                       FontSize="13"
+                                                       FontWeight="SemiBold"
+                                                       Foreground="{StaticResource GraphiteBrush}"
+                                                       TextWrapping="Wrap" />
+                                        </StackPanel>
+
+                                        <Grid Grid.Column="1">
+                                            <Grid.RowDefinitions>
+                                                <RowDefinition Height="Auto" />
+                                                <RowDefinition Height="Auto" />
+                                                <RowDefinition Height="Auto" />
+                                                <RowDefinition Height="Auto" />
+                                            </Grid.RowDefinitions>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="Auto" />
+                                                <ColumnDefinition Width="*" />
+                                            </Grid.ColumnDefinitions>
+
+                                            <TextBlock Text="Computer BLE PDU/MTU" Style="{StaticResource MetricLabelStyle}" />
+                                            <TextBlock x:Name="LatencyMtuText"
+                                                       Grid.Column="1"
+                                                       Text="pending"
+                                                       FontSize="13"
+                                                       FontWeight="SemiBold"
+                                                       HorizontalAlignment="Stretch"
+                                                       TextAlignment="Right"
+                                                       TextWrapping="Wrap" />
+
+                                            <TextBlock Grid.Row="1"
+                                                       Text="ECG chunk"
+                                                       Style="{StaticResource MetricLabelStyle}"
+                                                       Margin="0,8,0,0" />
+                                            <TextBlock x:Name="LatencyEcgText"
+                                                       Grid.Row="1"
+                                                       Grid.Column="1"
+                                                       Text="waiting"
+                                                       FontSize="13"
+                                                       FontWeight="SemiBold"
+                                                       HorizontalAlignment="Stretch"
+                                                       TextAlignment="Right"
+                                                       Margin="8,8,0,0"
+                                                       TextWrapping="Wrap" />
+
+                                            <TextBlock Grid.Row="2"
+                                                       Text="ACC chunk"
+                                                       Style="{StaticResource MetricLabelStyle}"
+                                                       Margin="0,8,0,0" />
+                                            <TextBlock x:Name="LatencyAccText"
+                                                       Grid.Row="2"
+                                                       Grid.Column="1"
+                                                       Text="waiting"
+                                                       FontSize="13"
+                                                       FontWeight="SemiBold"
+                                                       HorizontalAlignment="Stretch"
+                                                       TextAlignment="Right"
+                                                       Margin="8,8,0,0"
+                                                       TextWrapping="Wrap" />
+
+                                            <TextBlock x:Name="LatencyCadenceText"
+                                                       Grid.Row="3"
+                                                       Grid.ColumnSpan="2"
+                                                       Text="Host receive cadence appears after multiple packets."
+                                                       FontSize="12"
+                                                       FontWeight="SemiBold"
+                                                       Foreground="{StaticResource GraphiteBrush}"
+                                                       Margin="0,10,0,0"
+                                                       TextWrapping="Wrap" />
+                                        </Grid>
+                                    </Grid>
+                                </Border>
 
                                 <Grid Margin="0,0,0,10">
                                     <Grid.ColumnDefinitions>

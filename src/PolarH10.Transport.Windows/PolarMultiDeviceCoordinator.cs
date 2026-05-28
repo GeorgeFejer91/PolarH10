@@ -117,6 +117,8 @@ public sealed class PolarMultiDeviceCoordinator : IAsyncDisposable
         if (!ctx.Session.IsPmdReady)
             throw new InvalidOperationException($"PMD service not available on {bluetoothAddress}.");
 
+        ctx.MtuResult = await ctx.Session.RequestMtuAsync(70, ct);
+
         await ctx.Session.RequestSettingsAsync(PolarGattIds.MeasurementTypeEcg, ct);
         await Task.Delay(500, ct);
         await ctx.Session.StartEcgAsync(ct: ct);

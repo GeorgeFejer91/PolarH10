@@ -23,6 +23,7 @@ public sealed class PolarH10Session : IAsyncDisposable
     public bool IsConnected => _connection?.IsConnected ?? false;
     public bool IsPmdReady { get; private set; }
     public bool HasSyntheticBreathingTelemetry => _syntheticBreathingSource is not null;
+    public BleMtuResult? LastMtuResult { get; private set; }
 
     public event Action<HrRrSample>? HrRrReceived;
     public event Action<PolarEcgFrame>? EcgFrameReceived;
@@ -98,6 +99,15 @@ public sealed class PolarH10Session : IAsyncDisposable
     {
         byte[] command = PolarPmdCommandBuilder.BuildGetSettingsRequest(measurementType);
         return WritePmdCommandAsync(command, ct);
+    }
+
+    public async Task<BleMtuResult> RequestMtuAsync(int desiredMtu, CancellationToken ct = default)
+    {
+        if (_connection is null)
+            throw new InvalidOperationException("Not connected");
+
+        LastMtuResult = await _connection.RequestMtuAsync(desiredMtu, ct);
+        return LastMtuResult.Value;
     }
 
     public Task StartEcgAsync(int sampleRate = 130, int resolution = 14, CancellationToken ct = default)

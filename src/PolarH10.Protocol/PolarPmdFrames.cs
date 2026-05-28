@@ -6,7 +6,20 @@ namespace PolarH10.Protocol;
 public readonly record struct PolarEcgFrame(
     long SensorTimestampNs,
     long ReceivedUtcTicks,
-    int[] MicroVolts);
+    int[] MicroVolts,
+    int PmdFrameLengthBytes)
+{
+    public PolarEcgFrame(long sensorTimestampNs, long receivedUtcTicks, int[] microVolts)
+        : this(sensorTimestampNs, receivedUtcTicks, microVolts, 0)
+    {
+    }
+
+    public int SampleCount => MicroVolts.Length;
+    public long ReceivedTimestampTicks => ReceivedUtcTicks;
+    public int EffectivePmdFrameLengthBytes => PmdFrameLengthBytes > 0
+        ? PmdFrameLengthBytes
+        : PolarEcgDecoder.PmdHeaderSize + (SampleCount * PolarEcgDecoder.BytesPerSample);
+}
 
 /// <summary>
 /// A single accelerometer sample in milli-g (mg).
@@ -23,4 +36,17 @@ public readonly record struct AccSampleMg(short X, short Y, short Z)
 public readonly record struct PolarAccFrame(
     long SensorTimestampNs,
     long ReceivedUtcTicks,
-    AccSampleMg[] Samples);
+    AccSampleMg[] Samples,
+    int PmdFrameLengthBytes)
+{
+    public PolarAccFrame(long sensorTimestampNs, long receivedUtcTicks, AccSampleMg[] samples)
+        : this(sensorTimestampNs, receivedUtcTicks, samples, 0)
+    {
+    }
+
+    public int SampleCount => Samples.Length;
+    public long ReceivedTimestampTicks => ReceivedUtcTicks;
+    public int EffectivePmdFrameLengthBytes => PmdFrameLengthBytes > 0
+        ? PmdFrameLengthBytes
+        : PolarAccDecoder.PmdHeaderSize + (SampleCount * PolarAccDecoder.BytesPerUncompressedSample);
+}

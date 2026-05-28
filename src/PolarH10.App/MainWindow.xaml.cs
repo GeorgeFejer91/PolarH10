@@ -903,6 +903,7 @@ public partial class MainWindow : Window
                 if (connected)
                 {
                     AddDiagLog($"[{address}] BLE connected");
+                    LogTransportLatencyDiagnostics(address, ctx);
                 }
                 else
                 {
@@ -959,6 +960,7 @@ public partial class MainWindow : Window
             {
                 var cs = GetOrCreateChartState(address);
                 cs.EcgCount++;
+                ObserveEcgLatency(address, ctx, frame);
 
                 foreach (var uv in frame.MicroVolts)
                     AppendRolling(cs.EcgValues, uv, maxCount: 650);
@@ -989,6 +991,7 @@ public partial class MainWindow : Window
                 var breathingState = GetOrCreateBreathingState(address);
                 var breathingDynamicsState = GetOrCreateBreathingDynamicsState(address);
                 cs.AccCount++;
+                ObserveAccLatency(address, ctx, frame);
 
                 foreach (var s in frame.Samples)
                 {
@@ -1100,6 +1103,7 @@ public partial class MainWindow : Window
         UpdateCoherencePanel(selectedAddress);
         UpdateHrvPanel(selectedAddress);
         UpdateBreathingDynamicsPanel(selectedAddress);
+        UpdateLatencyPanel(selectedAddress);
         UpdateRawTelemetryWindow();
     }
 
@@ -1121,6 +1125,7 @@ public partial class MainWindow : Window
             UpdateCoherencePanel(addr);
             UpdateHrvPanel(addr);
             UpdateBreathingDynamicsPanel(addr);
+            UpdateLatencyPanel(addr);
         }
     }
 
@@ -1162,6 +1167,7 @@ public partial class MainWindow : Window
         UpdateCoherencePanel(address);
         UpdateHrvPanel(address);
         UpdateBreathingDynamicsPanel(address);
+        UpdateLatencyPanel(address);
         UpdateRawTelemetryWindow();
 
         // Update recording UI
@@ -1276,6 +1282,8 @@ public partial class MainWindow : Window
                 try
                 {
                     await _coordinator.StartStreamingAsync(address);
+                    LogTransportLatencyDiagnostics(address, ctx);
+                    UpdateLatencyPanel(address);
                     AddLiveLog(
                         ctx.Session.HasSyntheticBreathingTelemetry
                             ? $"[{DisplayName(address)}] Streaming ECG + synthetic breathing telemetry"
@@ -1318,6 +1326,7 @@ public partial class MainWindow : Window
         DisconnectButton.IsEnabled = false;
         AddLiveLog($"Disconnected from {DisplayName(address)}");
         RefreshDeviceList();
+        UpdateLatencyPanel(address);
     }
 
     // ── Alias editing ───────────────────────────────────────────
@@ -1505,6 +1514,7 @@ public partial class MainWindow : Window
             PopulateTrackedDevicesPanel();
             UpdateTrackedDevicesSummary();
             UpdateBreathingPanel(_selectedAddress);
+            UpdateLatencyPanel(_selectedAddress);
             return;
         }
 
@@ -1613,6 +1623,7 @@ public partial class MainWindow : Window
         RebuildTelemetryCharts();
         PopulateTrackedDevicesPanel();
         UpdateDetailPanel(_selectedAddress);
+        SeedPreviewLatencyPanel();
     }
 
     private ListBoxItem CreateDeviceListItem(string display, string address)

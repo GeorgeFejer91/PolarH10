@@ -89,8 +89,15 @@ internal sealed class SyntheticBleConnection : IBleConnection, ISyntheticBreathi
         ConnectionStateChanged?.Invoke(new BleConnectionStateChanged(false, "Disconnect requested"));
     }
 
-    public Task<int> RequestMtuAsync(int desiredMtu, CancellationToken ct = default)
-        => Task.FromResult(Math.Max(23, desiredMtu));
+    public Task<BleMtuResult> RequestMtuAsync(int desiredMtu, CancellationToken ct = default)
+    {
+        int effectiveMtu = Math.Max(23, desiredMtu);
+        return Task.FromResult(new BleMtuResult(
+            desiredMtu,
+            effectiveMtu,
+            IsRequestControllable: true,
+            "Synthetic transport accepted the requested MTU."));
+    }
 
     public Task<IGattServiceHandle?> GetServiceAsync(string serviceUuid, CancellationToken ct = default)
     {

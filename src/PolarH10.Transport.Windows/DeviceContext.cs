@@ -20,6 +20,11 @@ public sealed class DeviceContext : IAsyncDisposable
     public int HrCount { get; internal set; }
     public int EcgFrameCount { get; internal set; }
     public int AccFrameCount { get; internal set; }
+    public BleMtuResult? MtuResult { get; internal set; }
+    public PolarLatencyEstimator LatencyEstimator { get; } = new();
+    public PolarLatencyQuality LastLoggedLatencyQuality { get; internal set; } = PolarLatencyQuality.Unknown;
+    public bool HasLoggedFirstEcgLatency { get; internal set; }
+    public bool HasLoggedFirstAccLatency { get; internal set; }
 
     /// <summary>Raised on UI-relevant state changes.</summary>
     public event Action<DeviceContext>? StatusChanged;
@@ -32,6 +37,33 @@ public sealed class DeviceContext : IAsyncDisposable
     }
 
     internal void RaiseStatusChanged() => StatusChanged?.Invoke(this);
+
+    public bool MarkFirstEcgLatencyLogged()
+    {
+        if (HasLoggedFirstEcgLatency)
+            return false;
+
+        HasLoggedFirstEcgLatency = true;
+        return true;
+    }
+
+    public bool MarkFirstAccLatencyLogged()
+    {
+        if (HasLoggedFirstAccLatency)
+            return false;
+
+        HasLoggedFirstAccLatency = true;
+        return true;
+    }
+
+    public bool MarkLatencyQualityLogged(PolarLatencyQuality quality)
+    {
+        if (quality == LastLoggedLatencyQuality)
+            return false;
+
+        LastLoggedLatencyQuality = quality;
+        return true;
+    }
 
     public async ValueTask DisposeAsync()
     {

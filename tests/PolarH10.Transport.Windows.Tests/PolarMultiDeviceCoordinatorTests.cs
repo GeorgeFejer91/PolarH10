@@ -283,6 +283,26 @@ public class PolarMultiDeviceCoordinatorTests
     }
 
     [Fact]
+    public async Task StartStreamingAsync_CapturesMtuDiagnostics()
+    {
+        var (factory, registry, regPath) = CreateTestSetup();
+        try
+        {
+            await using var coordinator = new PolarMultiDeviceCoordinator(factory, registry);
+            var ctx = await coordinator.ConnectAsync("AABBCCDDEE11");
+
+            await coordinator.StartStreamingAsync("AABBCCDDEE11");
+
+            Assert.Equal(DeviceConnectionStatus.Streaming, ctx.Status);
+            Assert.NotNull(ctx.MtuResult);
+            Assert.Equal(70, ctx.MtuResult.Value.RequestedMtu);
+            Assert.Equal(70, ctx.MtuResult.Value.EffectiveMtuOrPdu);
+            Assert.True(ctx.MtuResult.Value.IsRequestControllable);
+        }
+        finally { TryDelete(regPath); }
+    }
+
+    [Fact]
     public async Task StartRecording_Duplicate_Throws()
     {
         var (factory, registry, regPath) = CreateTestSetup();

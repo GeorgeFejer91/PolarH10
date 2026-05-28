@@ -77,8 +77,12 @@ internal sealed class MockBleConnection : IBleConnection, IAsyncDisposable
         return Task.CompletedTask;
     }
 
-    public Task<int> RequestMtuAsync(int desiredMtu, CancellationToken ct = default) =>
-        Task.FromResult(desiredMtu);
+    public Task<BleMtuResult> RequestMtuAsync(int desiredMtu, CancellationToken ct = default) =>
+        Task.FromResult(new BleMtuResult(
+            desiredMtu,
+            desiredMtu,
+            IsRequestControllable: true,
+            "Mock transport accepted the requested MTU."));
 
     public Task<IGattServiceHandle?> GetServiceAsync(string serviceUuid, CancellationToken ct = default)
     {

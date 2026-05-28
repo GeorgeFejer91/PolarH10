@@ -20,8 +20,8 @@ public interface IBleConnection : IAsyncDisposable
     /// <summary>Disconnect from the device.</summary>
     Task DisconnectAsync(CancellationToken ct = default);
 
-    /// <summary>Request a specific MTU size. Returns the negotiated MTU.</summary>
-    Task<int> RequestMtuAsync(int desiredMtu, CancellationToken ct = default);
+    /// <summary>Request a specific MTU size and return the effective transport result.</summary>
+    Task<BleMtuResult> RequestMtuAsync(int desiredMtu, CancellationToken ct = default);
 
     /// <summary>Get a handle to a specific GATT service by UUID.</summary>
     Task<IGattServiceHandle?> GetServiceAsync(string serviceUuid, CancellationToken ct = default);
@@ -31,3 +31,12 @@ public interface IBleConnection : IAsyncDisposable
 /// Connection state change event data.
 /// </summary>
 public readonly record struct BleConnectionStateChanged(bool IsConnected, string? Reason);
+
+/// <summary>
+/// Result of an MTU/PDU request. On Windows, WinRT reports the effective PDU but does not expose forced MTU control.
+/// </summary>
+public readonly record struct BleMtuResult(
+    int RequestedMtu,
+    int EffectiveMtuOrPdu,
+    bool IsRequestControllable,
+    string Note);

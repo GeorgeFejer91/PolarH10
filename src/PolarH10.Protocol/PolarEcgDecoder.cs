@@ -67,6 +67,6 @@ public static class PolarEcgDecoder
     {
         long tsNs = ReadTimestampNs(pmdFrame);
         int[] samples = DecodeMicroVolts(pmdFrame);
-        return new PolarEcgFrame(tsNs, receivedUtcTicks, samples);
+        return new PolarEcgFrame(tsNs, receivedUtcTicks, samples, pmdFrame.Length);
     }
 }

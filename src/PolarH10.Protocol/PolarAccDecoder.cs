@@ -49,7 +49,7 @@ public static class PolarAccDecoder
     {
         long tsNs = ReadTimestampNs(pmdFrame);
         var samples = DecodeMilliG(pmdFrame, isCompressed, frameTypeBase);
-        return new PolarAccFrame(tsNs, receivedUtcTicks, samples);
+        return new PolarAccFrame(tsNs, receivedUtcTicks, samples, pmdFrame.Length);
     }
 
     private static AccSampleMg[] DecodeUncompressedType1(byte[] pmdFrame)
